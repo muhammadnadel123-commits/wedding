@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Keuangan Pernikahan</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* TAMBAHKAN STYLE INI UNTUK PERBAIKI TAMPILAN */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            line-height: 1.6;
+        }
+        .header {
+            text-align: center;
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .balance-panel {
+            display: flex;
+            justify-content: space-around;
+            background-color: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .income { 
+            color: green; 
+            font-weight: bold; 
+            font-size: 18px;
+            margin: 5px;
+        }
+        .expense { 
+            color: red; 
+            font-weight: bold; 
+            font-size: 18px;
+            margin: 5px;
+        }
+        .balance { 
+            font-weight: bold; 
+            font-size: 20px;
+            color: #333;
+            margin: 5px;
+        }
+        .form-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .income-row {
+            color: green;
+        }
+        .expense-row {
+            color: red;
+        }
+        .charts {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        .chart-container {
+            width: 45%;
+            min-width: 300px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                width: 100%;
+            }
+            .balance-panel {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Manajemen Keuangan Pernikahan</h1>
+    </div>
+    
+    <div class="balance-panel">
+        <div class="income">Pemasukan: Rp {{ "{:,.2f}".format(total_income) }}</div>
+        <div class="expense">Pengeluaran: Rp {{ "{:,.2f}".format(total_expense) }}</div>
+        <div class="balance">Saldo: Rp {{ "{:,.2f}".format(balance) }}</div>
+    </div>
+    
+    <div class="form-container">
+        <h2>Tambah Transaksi</h2>
+        <form action="/add_transaction" method="POST">
+            <div class="form-group">
+                <label for="type">Jenis:</label>
+                <select id="type" name="type" required onchange="updateCategories()">
+                    <option value="income">Pemasukan</option>
+                    <option value="expense">Pengeluaran</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="amount">Jumlah (Rp):</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="category">Kategori:</label>
+                <select id="category" name="category" required>
+                    {% for category in income_categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Keterangan:</label>
+                <input type="text" id="description" name="description" placeholder="Deskripsi transaksi">
+            </div>
+            
+            <div class="form-group">
+                <label for="date">Tanggal:</label>
+                <input type="date" id="date" name="date" required value="{{ now }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="created_by">Ditambahkan oleh:</label>
+                <select id="created_by" name="created_by" required>
+                    <option value="Suami">Suami</option>
+                    <option value="Istri">Istri</option>
+                </select>
+            </div>
+            
+            <button type="submit">Tambah Transaksi</button>
+        </form>
+    </div>
+    
+    <h2>Daftar Transaksi</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Jenis</th>
+                <th>Jumlah</th>
+                <th>Kategori</th>
+                <th>Keterangan</th>
+                <th>Tanggal</th>
+                <th>Oleh</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions %}
+            <tr class="{{ 'income-row' if transaction[1] == 'income' else 'expense-row' }}">
+                <td>{{ transaction[0] }}</td>
+                <td>{{ 'Pemasukan' if transaction[1] == 'income' else 'Pengeluaran' }}</td>
+                <td>Rp {{ "{:,.2f}".format(transaction[2]) }}</td>
+                <td>{{ transaction[3] }}</td>
+                <td>{{ transaction[4] or '' }}</td>
+                <td>{{ transaction[5] }}</td>
+                <td>{{ transaction[6] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="charts">
+        <div class="chart-container">
+            <canvas id="incomeExpenseChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Set today's date as default
+        document.getElementById('date').valueAsDate = new Date();
+        
+        // Function to update categories based on selected type
+        function updateCategories() {
+            const type = document.getElementById('type').value;
+            const categorySelect = document.getElementById('category');
+            
+            // Clear existing options
+            categorySelect.innerHTML = '';
+            
+            // Add new options based on type
+            const incomeCategories = {{ income_categories | tojson }};
+            const expenseCategories = {{ expense_categories | tojson }};
+            
+            if (type === 'income') {
+                incomeCategories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category;
+                    categorySelect.appendChild(option);
+                });
+            } else {
+                expenseCategories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category;
+                    categorySelect.appendChild(option);
+                });
+            }
+        }
+        
+        // Initialize charts
+        const incomeExpenseCtx = document.getElementById('incomeExpenseChart').getContext('2d');
+        const incomeExpenseChart = new Chart(incomeExpenseCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Pemasukan', 'Pengeluaran'],
+                datasets: [{
+                    label: 'Jumlah (Rp)',
+                    data: [{{ total_income }}, {{ total_expense }}],
+                    backgroundColor: ['#4CAF50', '#F44336']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Pemasukan vs Pengeluaran'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // For category chart
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        const categoryChart = new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pemasukan', 'Pengeluaran'],
+                datasets: [{
+                    label: 'Distribusi',
+                    data: [{{ total_income }}, {{ total_expense }}],
+                    backgroundColor: ['#4CAF50', '#F44336']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Distribusi Keuangan'
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
